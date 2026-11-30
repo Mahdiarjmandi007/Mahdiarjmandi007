@@ -8,7 +8,7 @@
 
 <h3><code>mahdi@github ~ $ whoami --verbose</code></h3>
 
-<img src="./assets/info-card.svg" width="860" alt="Mahdi Arjmandi — Rust backend developer, CS student at the University of Tabriz, ICPC team member" />
+<img src="./assets/info-card.svg" width="860" alt="Mahdi Arjmandi — backend developer, CS student at the University of Tabriz, ICPC team member" />
 
 <br><br>
 

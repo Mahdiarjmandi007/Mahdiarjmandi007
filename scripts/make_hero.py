@@ -166,7 +166,7 @@ def build() -> str:
 </g>
 
 <text x="390" y="241" font-size="21" font-weight="700" letter-spacing=".4" fill="{TEXT}">Mahdi Arjmandi</text>
-<text x="390" y="265" font-size="12" fill="{VAL}">Rust backend developer <tspan fill="{DIM}">@</tspan> <tspan fill="{RUST}" font-weight="700">Arka</tspan></text>
+<text x="390" y="265" font-size="12" fill="{VAL}">Backend developer</text>
 <text x="390" y="286" font-size="10" fill="{DIM}">Tabriz, Iran · University of Tabriz · ICPC team</text>
 
 {chips}

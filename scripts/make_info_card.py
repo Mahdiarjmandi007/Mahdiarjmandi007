@@ -40,7 +40,7 @@ MONO = (
 USER = "mahdi"
 HOST = "github"
 ROWS = [
-    ("Now", "Backend developer @ Arka — writing Rust services"),
+    ("Now", "Backend developer"),
     ("Role", "CS student @ University of Tabriz · ICPC team #2"),
     ("Stack", "Rust · C/C++ · Python · SQLite · Linux"),
     ("Systems", "Unix domain sockets · data layers · performance"),
@@ -53,7 +53,7 @@ ROWS = [
 CODE = [
     f'<tspan fill="{RED}">struct</tspan> <tspan fill="{PURPLE}">Developer</tspan> {{',
     f'  name: <tspan fill="{LIGHT_BLUE}">"Mahdi Arjmandi"</tspan>,',
-    f'  role: <tspan fill="{LIGHT_BLUE}">"Backend @ Arka"</tspan>,',
+    f'  role: <tspan fill="{LIGHT_BLUE}">"Backend developer"</tspan>,',
     f'  uni:  <tspan fill="{LIGHT_BLUE}">"Univ. of Tabriz"</tspan>,',
     f'  semester: <tspan fill="{BLUE}">5</tspan>,',
     f'  stack: [<tspan fill="{LIGHT_BLUE}">"Rust"</tspan>, <tspan fill="{LIGHT_BLUE}">"C/C++"</tspan>],',
