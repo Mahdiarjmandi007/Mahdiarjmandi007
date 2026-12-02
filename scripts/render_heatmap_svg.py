@@ -83,7 +83,9 @@ MORTY_COLORS = {
 
 # 16x24 Rick, drawn from scratch. The raised arm is a separate group so it can
 # wave; the middle finger is the long skin pixel at the top right.
-RICK_SCALE = 2.0
+RICK_SCALE = 2.75
+RICK_W = 16 * RICK_SCALE
+RICK_H = 24 * RICK_SCALE
 RICK_BODY = [
     "..H..H...H..H...",
     "..HHHHHHHHHHH...",
@@ -207,7 +209,7 @@ def morty_walk(cells: list[tuple[float, float]]) -> str:
     if count < 2:
         return morty_static(cells[0]) if cells else ""
 
-    hold = max(0.055, (15.0 - (count - 1) * 0.09) / count)
+    hold = max(0.09, (26.0 - (count - 1) * 0.09) / count)
     move = 0.09
     total = count * hold + (count - 1) * move
 
@@ -250,10 +252,13 @@ def rick_arm(animated: bool) -> str:
         f'fill="{RICK_COLORS[color]}"/>'
         for x, y, w, h, color in RICK_ARM
     )
+    pivot_x = 12 * RICK_SCALE
+    pivot_y = 13 * RICK_SCALE
     wave = (
-        '<animateTransform attributeName="transform" type="rotate" '
-        'values="0 24 26;-7 24 26;0 24 26" dur="1.2s" begin="3.4s" '
-        'repeatCount="indefinite"/>'
+        f'<animateTransform attributeName="transform" type="rotate" '
+        f'values="0 {pivot_x:.2f} {pivot_y:.2f};-7 {pivot_x:.2f} {pivot_y:.2f};'
+        f'0 {pivot_x:.2f} {pivot_y:.2f}" dur="1.6s" begin="3.4s" '
+        f'repeatCount="indefinite"/>'
         if animated
         else ""
     )
@@ -282,11 +287,11 @@ def plan_rick(weeks: int, active_weeks: set[int]) -> dict | None:
 
     week = start + (end - start) // 2
     center_x = PAD_L + week * PITCH + CELL / 2
-    x = round(center_x - 16)
-    y = GRID_T + GRID_H - 48
+    x = round(center_x - RICK_W / 2)
+    y = round(GRID_T + GRID_H - RICK_H)
     bubble_w, bubble_h = 140, 26
     bubble_x = round(min(max(center_x - bubble_w / 2, 52), W - 24 - bubble_w))
-    bubble_y = GRID_T + 16
+    bubble_y = GRID_T
     tail_x = round(min(max(center_x, bubble_x + 16), bubble_x + bubble_w - 16))
     return {
         "x": x,
@@ -306,7 +311,9 @@ def rick_markup(plan: dict, animated: bool) -> str:
     tx = plan["tail_x"]
     return (
         f'<g class="rick" transform="translate({x},{y})">'
-        '<ellipse cx="16" cy="47" rx="14" ry="3" fill="#000" opacity=".35"/>'
+        f'<ellipse cx="{RICK_W / 2:.2f}" cy="{RICK_H - 1:.2f}" '
+        f'rx="{RICK_W / 2 - 2:.2f}" ry="{RICK_SCALE * 1.75:.2f}" '
+        'fill="#000" opacity=".35"/>'
         f'<use href="#rick-body"/>{rick_arm(animated)}</g>'
         '<g class="rick-bubble">'
         f'<rect x="{bx}" y="{by}" width="{plan["bubble_w"]}" height="{plan["bubble_h"]}" '
@@ -314,7 +321,7 @@ def rick_markup(plan: dict, animated: bool) -> str:
         f'<path d="M {tx - 7} {by + plan["bubble_h"]} L {tx + 7} {by + plan["bubble_h"]} '
         f'L {tx} {by + plan["bubble_h"] + 10} Z" fill="{MORTY_GLOW}"/>'
         f'<text x="{bx + plan["bubble_w"] / 2}" y="{by + 17}" text-anchor="middle" '
-        f'font-size="8.5" font-weight="700" fill="#0d1117">Wubba lubba dub dub!</text>'
+        f'font-size="9" font-weight="700" fill="#0d1117">Wubba lubba dub dub!</text>'
         "</g>"
     )
 
@@ -459,7 +466,7 @@ def build(payload: dict, stats: dict, static: bool) -> str:
             "@keyframes rise{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}",
             ".c{animation:rise .44s ease-out both}",
             "@keyframes mortyHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}",
-            ".morty-bob{animation:mortyHop .5s ease-in-out infinite}",
+            ".morty-bob{animation:mortyHop .7s ease-in-out infinite}",
         ])
         if rick:
             style_parts.extend([
