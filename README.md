@@ -8,7 +8,7 @@
 
 <h3><code>mahdi@github ~ $ ./contributions.sh</code></h3>
 
-<img src="./assets/contrib-heatmap.svg" width="860" alt="Contribution heatmap for the last 12 months, with a pixel buddy walking the active days" />
+<img src="./assets/contrib-heatmap.svg" width="860" alt="Contribution heatmap for the last 12 months, with Morty's head walking the active days and Rick waving from the empty side" />
 
 <br><br>
 

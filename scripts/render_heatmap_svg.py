@@ -1,8 +1,8 @@
 """Render data/contributions.json as a 53x7 forge-coloured heatmap card.
 
-A tiny pixel buddy walks from one active day to the next, one cell at a time.
-The sprite is pure SVG (no external assets) and freezes on the first active
-cell when the renderer does not run SMIL.
+Morty's head walks from one active day to the next, one cell at a time. Rick
+waits in the emptiest stretch of the grid, slides in from that side, and waves
+a hand with the famous one-finger salute. Everything is pure SVG.
 
     python scripts/render_heatmap_svg.py
     STATIC=1 python scripts/render_heatmap_svg.py   # frozen frame
@@ -26,7 +26,8 @@ DIM = "#8b949e"
 KEY = "#f0883e"
 MINT = "#7ee787"
 BLUE = "#79c0ff"
-BUDDY_YELLOW = "#f7d02c"
+MORTY_GLOW = "#f7d02c"
+MORTY_SKIN = "#f2c9a0"
 
 CELL = 12
 GAP = 3
@@ -49,33 +50,82 @@ MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 WEEKDAYS = {1: "Mon", 3: "Wed", 5: "Fri"}
 
-# A 16x16 Pikachu-inspired pixel buddy, drawn from scratch.
-BUDDY_SCALE = 2.0
-BUDDY = [
-    ".KK......KK.....",
-    ".KKK....KKK.....",
-    ".KYK....KYK.....",
-    ".KYYK..KYYK.....",
-    "..YYYYYYYYYY....",
-    ".YYYYYYYYYYYY...",
-    ".YYYYYYYYYYYYYY.",
-    ".YYWYYYYYYWYYYY.",
-    ".YYKYYYYYYKYYYY.",
-    ".YRYYYYYYYRYYYY.",
-    "..YYYYBBYYYY....",
-    "..YYYYYYYYYY....",
-    "...YYYYYYYY.....",
-    "...YYY..YYY.....",
-    "..YYYY..YYYY....",
-    "..YYY....YYY....",
+# 16x16 Morty head, drawn from scratch.
+MORTY_SCALE = 2.0
+MORTY = [
+    "....HHHHHHHH....",
+    "...HHHHHHHHHH...",
+    "..HHHHHHHHHHHH..",
+    "..HHHFFFFFFHHH..",
+    "..HFDDDFFFFDDDH.",
+    "..HFWWWFFFFWWWH.",
+    "..HFWKWFFFFWKWH.",
+    "..HFWWWFFFFWWWH.",
+    "..HFFFFSSFFFFH..",
+    "..HFFFFFFFFFFH..",
+    "..HFFFMMMMFFFH..",
+    "..HHFFFFFFFFHH..",
+    "....FFFFFFFF....",
+    "...YYYYYYYYYY...",
+    "..YYYYYYYYYYYY..",
+    "..YYYYYYYYYYYY..",
 ]
-BUDDY_COLORS = {
-    "Y": "#f7d02c",
-    "K": "#2b2b2b",
+MORTY_COLORS = {
+    "H": "#6b4a2b",
+    "D": "#4a3220",
+    "F": MORTY_SKIN,
+    "S": "#d9a77d",
     "W": "#ffffff",
-    "R": "#e74c3c",
-    "B": "#8b5a2b",
+    "K": "#2b2b2b",
+    "M": "#8b5a2b",
+    "Y": "#f7d02c",
 }
+
+# 16x24 Rick, drawn from scratch. The raised arm is a separate group so it can
+# wave; the middle finger is the long skin pixel at the top right.
+RICK_SCALE = 2.0
+RICK_BODY = [
+    "..H..H...H..H...",
+    "..HHHHHHHHHHH...",
+    "..HHHHHHHHHH....",
+    "..HHHHHHHHHH....",
+    "..HSSSSSSSSH....",
+    "..HSSSSSSSSH....",
+    "..HSKKSSKKSH....",
+    "..HSKKSSKKSH....",
+    "..HSSSSSSSSH....",
+    "...SSSMMSSS.....",
+    "....SSSSSS......",
+    "...WWWWWWWW.....",
+    "..WWWBBBBWWW....",
+    "..WWWBBBBWWW....",
+    "..WWWBBBBWWW....",
+    "..WWWWWWWWWW....",
+    "..WWWWWWWWWW....",
+    "..WWWWWWWWWW....",
+    "...WWWWWWWW.....",
+    "...PPP..PPP.....",
+    "...PPP..PPP.....",
+    "...PPP..PPP.....",
+    "..SSS....SSS....",
+    "................",
+]
+RICK_COLORS = {
+    "H": "#8fb3cc",
+    "S": MORTY_SKIN,
+    "W": "#e6edf3",
+    "B": "#79c0ff",
+    "P": "#8b5a2b",
+    "K": "#2b2b2b",
+    "M": "#8b5a2b",
+}
+RICK_ARM = [
+    (12, 12, 2, 2, "W"),
+    (13, 10, 2, 2, "W"),
+    (14, 8, 2, 2, "W"),
+    (14, 4, 2, 4, "S"),
+    (15, 1, 1, 4, "S"),
+]
 
 
 def load_stats() -> dict:
@@ -111,45 +161,51 @@ def streaks(days: list[dict]) -> tuple[int, int, int]:
     return current, longest, sum(1 for day in days if day["count"] > 0)
 
 
-def sprite_defs() -> str:
+def pixel_rects(pixels: list[str], colors: dict, scale: float) -> str:
     rects = []
-    size = BUDDY_SCALE
-    for row_index, row in enumerate(BUDDY):
+    for row_index, row in enumerate(pixels):
         for col_index, pixel in enumerate(row):
-            color = BUDDY_COLORS.get(pixel)
+            color = colors.get(pixel)
             if color:
                 rects.append(
-                    f'<rect x="{col_index * size:.2f}" y="{row_index * size:.2f}" '
-                    f'width="{size + 0.05:.2f}" height="{size + 0.05:.2f}" fill="{color}"/>'
+                    f'<rect x="{col_index * scale:.2f}" y="{row_index * scale:.2f}" '
+                    f'width="{scale + 0.05:.2f}" height="{scale + 0.05:.2f}" fill="{color}"/>'
                 )
-    return f'<g id="buddy-sprite" shape-rendering="crispEdges">{"".join(rects)}</g>'
+    return "".join(rects)
 
 
-def buddy_body(animated: bool) -> str:
-    sprite_size = 16 * BUDDY_SCALE
-    bob_class = ' class="buddy-bob"' if animated else ""
+def morty_defs() -> str:
     return (
-        '<ellipse cx="0" cy="21" rx="12" ry="3.5" fill="#000" opacity=".35"/>'
-        '<circle cx="0" cy="6" r="16" fill="url(#buddyGlow)"/>'
-        f'<g transform="translate({-sprite_size / 2:.2f},{22 - sprite_size:.2f})">'
-        f'<g{bob_class}><use href="#buddy-sprite"/></g></g>'
+        '<g id="morty-sprite" shape-rendering="crispEdges">'
+        f"{pixel_rects(MORTY, MORTY_COLORS, MORTY_SCALE)}</g>"
     )
 
 
-def buddy_static(cell: tuple[float, float], hidden: bool = False) -> str:
+def morty_body(animated: bool) -> str:
+    sprite_size = 16 * MORTY_SCALE
+    bob_class = ' class="morty-bob"' if animated else ""
+    return (
+        '<ellipse cx="0" cy="21" rx="12" ry="3.5" fill="#000" opacity=".35"/>'
+        '<circle cx="0" cy="6" r="16" fill="url(#mortyGlow)"/>'
+        f'<g transform="translate({-sprite_size / 2:.2f},{22 - sprite_size:.2f})">'
+        f'<g{bob_class}><use href="#morty-sprite"/></g></g>'
+    )
+
+
+def morty_static(cell: tuple[float, float], hidden: bool = False) -> str:
     x, y = cell
     style = ' style="display:none"' if hidden else ""
     return (
-        f'<g class="buddy-static"{style} transform="translate({x:.1f},{y:.1f})">'
-        f"{buddy_body(False)}</g>"
+        f'<g class="morty-static"{style} transform="translate({x:.1f},{y:.1f})">'
+        f"{morty_body(False)}</g>"
     )
 
 
-def buddy_walk(cells: list[tuple[float, float]]) -> str:
-    """Animate the buddy from active cell to active cell, pausing on each."""
+def morty_walk(cells: list[tuple[float, float]]) -> str:
+    """Move Morty's head from active day to active day, pausing on each."""
     count = len(cells)
     if count < 2:
-        return buddy_static(cells[0]) if cells else ""
+        return morty_static(cells[0]) if cells else ""
 
     hold = max(0.055, (15.0 - (count - 1) * 0.09) / count)
     move = 0.09
@@ -173,12 +229,93 @@ def buddy_walk(cells: list[tuple[float, float]]) -> str:
     x0, y0 = cells[0]
 
     return (
-        f'<g class="buddy" transform="translate({x0:.1f},{y0:.1f})">'
+        f'<g class="morty" transform="translate({x0:.1f},{y0:.1f})">'
         f'<animateTransform attributeName="transform" type="translate" '
         f'values="{value_string}" keyTimes="{time_string}" '
         f'dur="{total:.2f}s" begin="2.4s" repeatCount="indefinite" calcMode="linear"/>'
-        f"{buddy_body(True)}</g>"
-        f"{buddy_static(cells[0], hidden=True)}"
+        f"{morty_body(True)}</g>"
+        f"{morty_static(cells[0], hidden=True)}"
+    )
+
+
+def rick_defs() -> str:
+    body = pixel_rects(RICK_BODY, RICK_COLORS, RICK_SCALE)
+    return f'<g id="rick-body" shape-rendering="crispEdges">{body}</g>'
+
+
+def rick_arm(animated: bool) -> str:
+    arm = "".join(
+        f'<rect x="{x * RICK_SCALE:.2f}" y="{y * RICK_SCALE:.2f}" '
+        f'width="{w * RICK_SCALE:.2f}" height="{h * RICK_SCALE:.2f}" '
+        f'fill="{RICK_COLORS[color]}"/>'
+        for x, y, w, h, color in RICK_ARM
+    )
+    wave = (
+        '<animateTransform attributeName="transform" type="rotate" '
+        'values="0 24 26;-7 24 26;0 24 26" dur="1.2s" begin="3.4s" '
+        'repeatCount="indefinite"/>'
+        if animated
+        else ""
+    )
+    return f'<g class="rick-hand">{wave}{arm}</g>'
+
+
+def plan_rick(weeks: int, active_weeks: set[int]) -> dict | None:
+    """Place Rick in the longest stretch of weeks with no contributions."""
+    runs: list[tuple[int, int]] = []
+    start = None
+    for week in range(weeks):
+        if week not in active_weeks:
+            if start is None:
+                start = week
+        elif start is not None:
+            runs.append((start, week - 1))
+            start = None
+    if start is not None:
+        runs.append((start, weeks - 1))
+
+    if not runs:
+        return None
+    start, end = max(runs, key=lambda run: run[1] - run[0] + 1)
+    if end - start + 1 < 4:
+        return None
+
+    week = start + (end - start) // 2
+    center_x = PAD_L + week * PITCH + CELL / 2
+    x = round(center_x - 16)
+    y = GRID_T + GRID_H - 48
+    bubble_w, bubble_h = 140, 26
+    bubble_x = round(min(max(center_x - bubble_w / 2, 52), W - 24 - bubble_w))
+    bubble_y = GRID_T + 16
+    tail_x = round(min(max(center_x, bubble_x + 16), bubble_x + bubble_w - 16))
+    return {
+        "x": x,
+        "y": y,
+        "from_x": -80 if center_x < W / 2 else W + 80,
+        "bubble_x": bubble_x,
+        "bubble_y": bubble_y,
+        "bubble_w": bubble_w,
+        "bubble_h": bubble_h,
+        "tail_x": tail_x,
+    }
+
+
+def rick_markup(plan: dict, animated: bool) -> str:
+    x, y = plan["x"], plan["y"]
+    bx, by = plan["bubble_x"], plan["bubble_y"]
+    tx = plan["tail_x"]
+    return (
+        f'<g class="rick" transform="translate({x},{y})">'
+        '<ellipse cx="16" cy="47" rx="14" ry="3" fill="#000" opacity=".35"/>'
+        f'<use href="#rick-body"/>{rick_arm(animated)}</g>'
+        '<g class="rick-bubble">'
+        f'<rect x="{bx}" y="{by}" width="{plan["bubble_w"]}" height="{plan["bubble_h"]}" '
+        f'rx="8" fill="{MORTY_GLOW}" stroke="#b8860b"/>'
+        f'<path d="M {tx - 7} {by + plan["bubble_h"]} L {tx + 7} {by + plan["bubble_h"]} '
+        f'L {tx} {by + plan["bubble_h"] + 10} Z" fill="{MORTY_GLOW}"/>'
+        f'<text x="{bx + plan["bubble_w"] / 2}" y="{by + 17}" text-anchor="middle" '
+        f'font-size="8.5" font-weight="700" fill="#0d1117">Wubba lubba dub dub!</text>'
+        "</g>"
     )
 
 
@@ -248,6 +385,7 @@ def build(payload: dict, stats: dict, static: bool) -> str:
             label_year, label_month = label_year + 1, 1
 
     active_cells: list[tuple[float, float]] = []
+    active_weeks: set[int] = set()
     for entry in days:
         day = date.fromisoformat(entry["date"])
         week = (day - origin).days // 7
@@ -265,16 +403,22 @@ def build(payload: dict, stats: dict, static: bool) -> str:
         )
         if entry["count"] > 0:
             active_cells.append((x + CELL / 2, y + CELL / 2))
+            active_weeks.add(week)
+
+    rick = plan_rick(weeks, active_weeks)
 
     if active_cells:
         parts.append(
             f'<text x="330" y="66" font-size="10" fill="{DIM}">· '
-            f'<tspan fill="{BUDDY_YELLOW}">pixel buddy</tspan> walks your active days</text>'
+            f'<tspan fill="{MORTY_SKIN}">Morty\'s head</tspan> checks your active days</text>'
         )
         if static:
-            parts.append(buddy_static(active_cells[0]))
+            parts.append(morty_static(active_cells[0]))
         else:
-            parts.append(buddy_walk(active_cells))
+            parts.append(morty_walk(active_cells))
+
+    if rick:
+        parts.append(rick_markup(rick, not static))
 
     parts.append(f'<line x1="30" y1="222" x2="{W - 30}" y2="222" stroke="{STROKE}"/>')
 
@@ -309,24 +453,37 @@ def build(payload: dict, stats: dict, static: bool) -> str:
         f'auto-refreshed daily · github actions</text>'
     )
 
-    style = "" if static else (
-        "<style>"
-        "@keyframes rise{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}"
-        ".c{animation:rise .44s ease-out both}"
-        "@keyframes buddyHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}"
-        ".buddy-bob{animation:buddyHop .5s ease-in-out infinite}"
-        "@media (prefers-reduced-motion:reduce){.c{animation:none}.buddy{display:none}"
-        ".buddy-static{display:inline!important}.buddy-bob{animation:none}}"
-        "</style>"
-    )
+    style_parts = []
+    if not static:
+        style_parts.extend([
+            "@keyframes rise{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}",
+            ".c{animation:rise .44s ease-out both}",
+            "@keyframes mortyHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}",
+            ".morty-bob{animation:mortyHop .5s ease-in-out infinite}",
+        ])
+        if rick:
+            style_parts.extend([
+                f"@keyframes rickIn{{from{{transform:translate({rick['from_x']}px,{rick['y']}px);opacity:0}}"
+                f"to{{transform:translate({rick['x']}px,{rick['y']}px);opacity:1}}}}",
+                ".rick{animation:rickIn 1.8s cubic-bezier(.22,.9,.24,1) 1.2s both}",
+                "@keyframes rickBubble{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}",
+                ".rick-bubble{animation:rickBubble .45s ease-out 3s both}",
+            ])
+        style_parts.append(
+            "@media (prefers-reduced-motion:reduce){.c{animation:none}.morty{display:none}"
+            ".morty-static{display:inline!important}.morty-bob{animation:none}"
+            ".rick{animation:none}.rick-bubble{animation:none}}"
+        )
+    style = f"<style>{''.join(style_parts)}</style>" if style_parts else ""
 
     defs = (
         '<defs>'
-        '<radialGradient id="buddyGlow">'
-        f'<stop stop-color="{BUDDY_YELLOW}" stop-opacity=".20"/>'
-        '<stop offset="1" stop-color="#f7d02c" stop-opacity="0"/>'
+        '<radialGradient id="mortyGlow">'
+        f'<stop stop-color="{MORTY_GLOW}" stop-opacity=".20"/>'
+        f'<stop offset="1" stop-color="{MORTY_GLOW}" stop-opacity="0"/>'
         '</radialGradient>'
-        f"{sprite_defs()}"
+        f"{morty_defs()}"
+        f"{rick_defs()}"
         '</defs>'
     )
 

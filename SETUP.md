@@ -35,7 +35,7 @@ contribution heatmap, its stats line and the generated hero every day at
 | What | Where |
 | --- | --- |
 | Hero (name, role, chips, prompt) | `scripts/make_hero.py` |
-| Heatmap, colors and pixel buddy | `scripts/render_heatmap_svg.py` |
+| Heatmap, colors, Rick and Morty | `scripts/render_heatmap_svg.py` |
 | Contact badges | `README.md` |
 | Avatar | `assets/avatar.jpg` |
 
