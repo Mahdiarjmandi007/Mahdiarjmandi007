@@ -1,5 +1,9 @@
 """Render data/contributions.json as a 53x7 forge-coloured heatmap card.
 
+A tiny pixel buddy walks from one active day to the next, one cell at a time.
+The sprite is pure SVG (no external assets) and freezes on the first active
+cell when the renderer does not run SMIL.
+
     python scripts/render_heatmap_svg.py
     STATIC=1 python scripts/render_heatmap_svg.py   # frozen frame
 """
@@ -22,6 +26,7 @@ DIM = "#8b949e"
 KEY = "#f0883e"
 MINT = "#7ee787"
 BLUE = "#79c0ff"
+BUDDY_YELLOW = "#f7d02c"
 
 CELL = 12
 GAP = 3
@@ -43,6 +48,34 @@ MONO = (
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 WEEKDAYS = {1: "Mon", 3: "Wed", 5: "Fri"}
+
+# A 16x16 Pikachu-inspired pixel buddy, drawn from scratch.
+BUDDY_SCALE = 2.0
+BUDDY = [
+    ".KK......KK.....",
+    ".KKK....KKK.....",
+    ".KYK....KYK.....",
+    ".KYYK..KYYK.....",
+    "..YYYYYYYYYY....",
+    ".YYYYYYYYYYYY...",
+    ".YYYYYYYYYYYYYY.",
+    ".YYWYYYYYYWYYYY.",
+    ".YYKYYYYYYKYYYY.",
+    ".YRYYYYYYYRYYYY.",
+    "..YYYYBBYYYY....",
+    "..YYYYYYYYYY....",
+    "...YYYYYYYY.....",
+    "...YYY..YYY.....",
+    "..YYYY..YYYY....",
+    "..YYY....YYY....",
+]
+BUDDY_COLORS = {
+    "Y": "#f7d02c",
+    "K": "#2b2b2b",
+    "W": "#ffffff",
+    "R": "#e74c3c",
+    "B": "#8b5a2b",
+}
 
 
 def load_stats() -> dict:
@@ -76,6 +109,77 @@ def streaks(days: list[dict]) -> tuple[int, int, int]:
         current += 1
         index -= 1
     return current, longest, sum(1 for day in days if day["count"] > 0)
+
+
+def sprite_defs() -> str:
+    rects = []
+    size = BUDDY_SCALE
+    for row_index, row in enumerate(BUDDY):
+        for col_index, pixel in enumerate(row):
+            color = BUDDY_COLORS.get(pixel)
+            if color:
+                rects.append(
+                    f'<rect x="{col_index * size:.2f}" y="{row_index * size:.2f}" '
+                    f'width="{size + 0.05:.2f}" height="{size + 0.05:.2f}" fill="{color}"/>'
+                )
+    return f'<g id="buddy-sprite" shape-rendering="crispEdges">{"".join(rects)}</g>'
+
+
+def buddy_body(animated: bool) -> str:
+    sprite_size = 16 * BUDDY_SCALE
+    bob_class = ' class="buddy-bob"' if animated else ""
+    return (
+        '<ellipse cx="0" cy="21" rx="12" ry="3.5" fill="#000" opacity=".35"/>'
+        '<circle cx="0" cy="6" r="16" fill="url(#buddyGlow)"/>'
+        f'<g transform="translate({-sprite_size / 2:.2f},{22 - sprite_size:.2f})">'
+        f'<g{bob_class}><use href="#buddy-sprite"/></g></g>'
+    )
+
+
+def buddy_static(cell: tuple[float, float], hidden: bool = False) -> str:
+    x, y = cell
+    style = ' style="display:none"' if hidden else ""
+    return (
+        f'<g class="buddy-static"{style} transform="translate({x:.1f},{y:.1f})">'
+        f"{buddy_body(False)}</g>"
+    )
+
+
+def buddy_walk(cells: list[tuple[float, float]]) -> str:
+    """Animate the buddy from active cell to active cell, pausing on each."""
+    count = len(cells)
+    if count < 2:
+        return buddy_static(cells[0]) if cells else ""
+
+    hold = max(0.055, (15.0 - (count - 1) * 0.09) / count)
+    move = 0.09
+    total = count * hold + (count - 1) * move
+
+    values = [cells[0]]
+    key_times = [0.0]
+    elapsed = 0.0
+    for index, cell in enumerate(cells):
+        elapsed += hold
+        key_times.append(elapsed / total)
+        values.append(cell)
+        if index < count - 1:
+            elapsed += move
+            key_times.append(elapsed / total)
+            values.append(cells[index + 1])
+
+    key_times[-1] = 1.0
+    value_string = ";".join(f"{x:.1f},{y:.1f}" for x, y in values)
+    time_string = ";".join(f"{value:.5f}" for value in key_times)
+    x0, y0 = cells[0]
+
+    return (
+        f'<g class="buddy" transform="translate({x0:.1f},{y0:.1f})">'
+        f'<animateTransform attributeName="transform" type="translate" '
+        f'values="{value_string}" keyTimes="{time_string}" '
+        f'dur="{total:.2f}s" begin="2.4s" repeatCount="indefinite" calcMode="linear"/>'
+        f"{buddy_body(True)}</g>"
+        f"{buddy_static(cells[0], hidden=True)}"
+    )
 
 
 def build(payload: dict, stats: dict, static: bool) -> str:
@@ -143,6 +247,7 @@ def build(payload: dict, stats: dict, static: bool) -> str:
         if label_month == 13:
             label_year, label_month = label_year + 1, 1
 
+    active_cells: list[tuple[float, float]] = []
     for entry in days:
         day = date.fromisoformat(entry["date"])
         week = (day - origin).days // 7
@@ -158,6 +263,18 @@ def build(payload: dict, stats: dict, static: bool) -> str:
             f'fill="{PALETTE[level]}" stroke="{STROKE}" stroke-width=".5">'
             f'<title>{entry["count"]} contribution{plural} on {entry["date"]}</title></rect>'
         )
+        if entry["count"] > 0:
+            active_cells.append((x + CELL / 2, y + CELL / 2))
+
+    if active_cells:
+        parts.append(
+            f'<text x="330" y="66" font-size="10" fill="{DIM}">· '
+            f'<tspan fill="{BUDDY_YELLOW}">pixel buddy</tspan> walks your active days</text>'
+        )
+        if static:
+            parts.append(buddy_static(active_cells[0]))
+        else:
+            parts.append(buddy_walk(active_cells))
 
     parts.append(f'<line x1="30" y1="222" x2="{W - 30}" y2="222" stroke="{STROKE}"/>')
 
@@ -196,15 +313,28 @@ def build(payload: dict, stats: dict, static: bool) -> str:
         "<style>"
         "@keyframes rise{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}"
         ".c{animation:rise .44s ease-out both}"
-        "@media (prefers-reduced-motion:reduce){.c{animation:none}}"
+        "@keyframes buddyHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}"
+        ".buddy-bob{animation:buddyHop .5s ease-in-out infinite}"
+        "@media (prefers-reduced-motion:reduce){.c{animation:none}.buddy{display:none}"
+        ".buddy-static{display:inline!important}.buddy-bob{animation:none}}"
         "</style>"
+    )
+
+    defs = (
+        '<defs>'
+        '<radialGradient id="buddyGlow">'
+        f'<stop stop-color="{BUDDY_YELLOW}" stop-opacity=".20"/>'
+        '<stop offset="1" stop-color="#f7d02c" stop-opacity="0"/>'
+        '</radialGradient>'
+        f"{sprite_defs()}"
+        '</defs>'
     )
 
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
         f'viewBox="0 0 {W} {H}" role="img" '
         f'aria-label="{payload["total"]} GitHub contributions in the last year">'
-        f"{style}"
+        f"{defs}{style}"
         f'<g font-family="{MONO}">{"".join(parts)}</g></svg>'
     )
 

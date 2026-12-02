@@ -6,33 +6,11 @@
 
 <br><br>
 
-<h3><code>mahdi@github ~ $ whoami --verbose</code></h3>
-
-<img src="./assets/info-card.svg" width="860" alt="Mahdi Arjmandi — backend developer, CS student at the University of Tabriz, ICPC team member" />
-
-<br><br>
-
 <h3><code>mahdi@github ~ $ ./contributions.sh</code></h3>
 
-<img src="./assets/contrib-heatmap.svg" width="860" alt="Contribution heatmap for the last 12 months" />
+<img src="./assets/contrib-heatmap.svg" width="860" alt="Contribution heatmap for the last 12 months, with a pixel buddy walking the active days" />
 
 <br><br>
-
-<h3><code>mahdi@github ~ $ ls ~/projects</code></h3>
-
-<p>
-  <a href="https://github.com/Mahdiarjmandi007/linkedin__scraper"><img src="./assets/project-linkedin-scraper.svg" width="418" alt="LinkedIn Scraper — Python data tool" /></a>
-  <a href="https://github.com/mahyar1w/PixRoot"><img src="./assets/project-pixroot.svg" width="418" alt="PixRoot — Rust team project" /></a>
-</p>
-
-<p>
-  <a href="https://github.com/Mahdiarjmandi007/noteb_databases_may2025"><img src="./assets/project-noteb-database.svg" width="418" alt="Noteb Database — SQLite fork" /></a>
-  <a href="https://github.com/Mahdiarjmandi007/data-structures-and-algorithms-cpp"><img src="./assets/project-data-structures.svg" width="418" alt="Data Structures &amp; Algorithms — C++" /></a>
-</p>
-
-<p><a href="https://github.com/Mahdiarjmandi007?tab=repositories"><code>→ all repositories</code></a></p>
-
-<br>
 
 <h3><code>mahdi@github ~ $ cat contact.txt</code></h3>
 

@@ -36,9 +36,7 @@ jobs:
           python scripts/fetch_stats.py
           python scripts/fetch_contributions.py
           python scripts/make_hero.py
-          python scripts/make_info_card.py
           python scripts/render_heatmap_svg.py
-          python scripts/make_project_cards.py
 
       - uses: stefanzweifel/git-auto-commit-action@v5
         with:

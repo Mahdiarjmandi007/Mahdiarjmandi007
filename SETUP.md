@@ -27,7 +27,7 @@ The profile page will pick up `README.md` automatically.
   Workflow permissions** and select **Read and write permissions**.
 
 The workflow in `.github/workflows/update-profile-art.yml` refreshes the
-contribution heatmap, the stats line and all generated SVGs every day at
+contribution heatmap, its stats line and the generated hero every day at
 ~05:17 UTC.
 
 ## 3. Personalize
@@ -35,9 +35,7 @@ contribution heatmap, the stats line and all generated SVGs every day at
 | What | Where |
 | --- | --- |
 | Hero (name, role, chips, prompt) | `scripts/make_hero.py` |
-| Neofetch card | `scripts/make_info_card.py` |
-| Heatmap layout and colors | `scripts/render_heatmap_svg.py` |
-| Project cards | `scripts/make_project_cards.py` |
+| Heatmap, colors and pixel buddy | `scripts/render_heatmap_svg.py` |
 | Contact badges | `README.md` |
 | Avatar | `assets/avatar.jpg` |
 
@@ -45,9 +43,7 @@ After editing, regenerate the art (no third-party packages required):
 
 ```bash
 python scripts/make_hero.py
-python scripts/make_info_card.py
 python scripts/render_heatmap_svg.py
-python scripts/make_project_cards.py
 ```
 
 ## Notes
