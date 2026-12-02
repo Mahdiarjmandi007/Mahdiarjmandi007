@@ -84,9 +84,9 @@ MORTY_COLORS = {
 # 16x24 Rick, drawn from scratch. The raised arm is a separate group so it can
 # wave; the middle finger is the long skin pixel at the top right.
 RICK_SCALE = 2.75
-RICK_W = 16 * RICK_SCALE
+RICK_W = 18 * RICK_SCALE
 RICK_H = 24 * RICK_SCALE
-RICK_BODY = [
+RICK_BODY_CORE = [
     "..H..H...H..H...",
     "..HHHHHHHHHHH...",
     "..HHHHHHHHHH....",
@@ -112,6 +112,16 @@ RICK_BODY = [
     "..SSS....SSS....",
     "................",
 ]
+# Shift the body two columns right so both raised arms fit on the 18-wide canvas.
+RICK_BODY = [".." + row for row in RICK_BODY_CORE]
+RICK_ARM_RIGHT = [
+    (14, 12, 2, 2, "W"),
+    (15, 10, 2, 2, "W"),
+    (16, 8, 2, 2, "W"),
+    (16, 4, 2, 4, "S"),
+    (17, 1, 1, 4, "S"),
+]
+RICK_ARM_LEFT = [(18 - x - w, y, w, h, color) for x, y, w, h, color in RICK_ARM_RIGHT]
 RICK_COLORS = {
     "H": "#8fb3cc",
     "S": MORTY_SKIN,
@@ -121,13 +131,7 @@ RICK_COLORS = {
     "K": "#2b2b2b",
     "M": "#8b5a2b",
 }
-RICK_ARM = [
-    (12, 12, 2, 2, "W"),
-    (13, 10, 2, 2, "W"),
-    (14, 8, 2, 2, "W"),
-    (14, 4, 2, 4, "S"),
-    (15, 1, 1, 4, "S"),
-]
+
 
 
 def load_stats() -> dict:
@@ -245,24 +249,27 @@ def rick_defs() -> str:
     return f'<g id="rick-body" shape-rendering="crispEdges">{body}</g>'
 
 
-def rick_arm(animated: bool) -> str:
-    arm = "".join(
-        f'<rect x="{x * RICK_SCALE:.2f}" y="{y * RICK_SCALE:.2f}" '
-        f'width="{w * RICK_SCALE:.2f}" height="{h * RICK_SCALE:.2f}" '
-        f'fill="{RICK_COLORS[color]}"/>'
-        for x, y, w, h, color in RICK_ARM
-    )
-    pivot_x = 12 * RICK_SCALE
-    pivot_y = 13 * RICK_SCALE
-    wave = (
-        f'<animateTransform attributeName="transform" type="rotate" '
-        f'values="0 {pivot_x:.2f} {pivot_y:.2f};-7 {pivot_x:.2f} {pivot_y:.2f};'
-        f'0 {pivot_x:.2f} {pivot_y:.2f}" dur="1.6s" begin="3.4s" '
-        f'repeatCount="indefinite"/>'
-        if animated
-        else ""
-    )
-    return f'<g class="rick-hand">{wave}{arm}</g>'
+def rick_arms(animated: bool) -> str:
+    def arm_group(rects, pivot_x, pivot_y, angle):
+        arm = "".join(
+            f'<rect x="{x * RICK_SCALE:.2f}" y="{y * RICK_SCALE:.2f}" '
+            f'width="{w * RICK_SCALE:.2f}" height="{h * RICK_SCALE:.2f}" '
+            f'fill="{RICK_COLORS[color]}"/>'
+            for x, y, w, h, color in rects
+        )
+        wave = (
+            f'<animateTransform attributeName="transform" type="rotate" '
+            f'values="0 {pivot_x:.2f} {pivot_y:.2f};{angle} {pivot_x:.2f} {pivot_y:.2f};'
+            f'0 {pivot_x:.2f} {pivot_y:.2f}" dur="1.6s" begin="3.4s" '
+            f'repeatCount="indefinite"/>'
+            if animated
+            else ""
+        )
+        return f'<g class="rick-hand">{wave}{arm}</g>'
+
+    left = arm_group(RICK_ARM_LEFT, 4 * RICK_SCALE, 13 * RICK_SCALE, 7)
+    right = arm_group(RICK_ARM_RIGHT, 14 * RICK_SCALE, 13 * RICK_SCALE, -7)
+    return left + right
 
 
 def plan_rick(weeks: int, active_weeks: set[int]) -> dict | None:
@@ -314,7 +321,7 @@ def rick_markup(plan: dict, animated: bool) -> str:
         f'<ellipse cx="{RICK_W / 2:.2f}" cy="{RICK_H - 1:.2f}" '
         f'rx="{RICK_W / 2 - 2:.2f}" ry="{RICK_SCALE * 1.75:.2f}" '
         'fill="#000" opacity=".35"/>'
-        f'<use href="#rick-body"/>{rick_arm(animated)}</g>'
+        f'<use href="#rick-body"/>{rick_arms(animated)}</g>'
         '<g class="rick-bubble">'
         f'<rect x="{bx}" y="{by}" width="{plan["bubble_w"]}" height="{plan["bubble_h"]}" '
         f'rx="8" fill="{MORTY_GLOW}" stroke="#b8860b"/>'
