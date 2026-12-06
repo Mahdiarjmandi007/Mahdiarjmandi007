@@ -470,7 +470,7 @@ def build(payload: dict, stats: dict, static: bool) -> str:
     style_parts = []
     if not static:
         style_parts.extend([
-            "@keyframes rise{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}",
+            "@keyframes rise{from{opacity:.35;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}",
             ".c{animation:rise .44s ease-out both}",
             "@keyframes mortyHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}",
             ".morty-bob{animation:mortyHop .7s ease-in-out infinite}",

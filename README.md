@@ -1,5 +1,7 @@
 <div align="center">
 
+<p><em>just a programmer.</em></p>
+
 <h3><code>mahdi@github ~ $ ./identity.sh</code></h3>
 
 <img src="./assets/hero.svg" width="860" alt="Animated terminal identity card with Mahdi's pixel-art avatar and MAHDI wordmark" />
