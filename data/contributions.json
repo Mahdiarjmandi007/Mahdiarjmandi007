@@ -1,7 +1,7 @@
 {
   "username": "Mahdiarjmandi007",
-  "total": 435,
-  "fetched_at": "2026-12-30T12:52:15+00:00",
+  "total": 442,
+  "fetched_at": "2026-12-31T13:08:32+00:00",
   "days": [
     {
       "date": "2025-12-28",
@@ -1840,7 +1840,12 @@
     },
     {
       "date": "2026-12-30",
-      "count": 4,
+      "count": 5,
+      "level": 1
+    },
+    {
+      "date": "2026-12-31",
+      "count": 6,
       "level": 1
     }
   ]
